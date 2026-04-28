@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>词汇花园 · LexiGarden</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FDFAF3;
+      --card-bg: rgba(253, 250, 243, 0.92);
+      --card-border: rgba(210, 190, 175, 0.4);
+      --text: #4A3F3F;
+      --text-soft: #7A6E6E;
+      --accent: #B5836D;
+      --accent-soft: #E8DDD4;
+      --shadow: 0 8px 20px rgba(160, 140, 130, 0.08);
+      --radius: 24px;
+      --transition: 0.25s;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Inter', 'PingFang SC', sans-serif;
+      background: radial-gradient(circle at 30% 20%, rgba(218,187,174,0.08) 0%, transparent 40%),
+                  radial-gradient(circle at 80% 70%, rgba(163,164,188,0.06) 0%, transparent 45%),
+                  linear-gradient(160deg, var(--bg) 0%, #F5F0ED 50%, var(--bg) 100%);
+      min-height: 100vh; display:flex; justify-content:center;
+      padding: 1.5rem 1.5rem 3rem; color: var(--text);
+    }
+    .container { max-width:1000px; width:100%; }
+    .nav {
+      position: sticky; top:1rem; z-index:20;
+      background: var(--card-bg); backdrop-filter: blur(20px);
+      border-radius:60px; padding:0.6rem 1.5rem;
+      display:flex; justify-content:space-between; align-items:center;
+      border:1px solid var(--card-border); box-shadow:var(--shadow);
+      margin-bottom:2rem; flex-wrap:wrap; gap:0.5rem;
+    }
+    .logo {
+      font-family:'Playfair Display',serif;
+      font-size:1.8rem; font-weight:600; color:var(--accent); cursor:pointer;
+    }
+    .nav-links { display:flex; gap:0.3rem; flex-wrap:wrap; }
+    .nav-link {
+      font-size:0.8rem; padding:0.3rem 0.7rem; border-radius:20px;
+      cursor:pointer; color:var(--text-soft); border:none; background:transparent;
+      transition: var(--transition);
+    }
+    .nav-link.active, .nav-link:hover { color:var(--accent); background:rgba(181,131,109,0.1); }
+    .card {
+      background:var(--card-bg); backdrop-filter:blur(14px);
+      border-radius:var(--radius); padding:2rem; margin-bottom:1.5rem;
+      border:1px solid var(--card-border); box-shadow:var(--shadow);
+    }
+    .badge {
+      display:inline-block; padding:0.2rem 0.9rem; border-radius:20px;
+      font-size:0.7rem; background:rgba(181,131,109,0.12); color:var(--accent);
+    }
+    .search-wrap {
+      display:flex; background:var(--card-bg); border-radius:50px;
+      padding:0.3rem; border:1px solid var(--card-border); margin:1rem 0;
+    }
+    .search-wrap input {
+      flex:1; padding:0.9rem 1.5rem; border:none; background:transparent;
+      font-size:1rem; outline:none; color:var(--text);
+    }
+    .search-wrap button {
+      padding:0.9rem 2rem; background:var(--accent); border:none;
+      border-radius:40px; color:white; font-weight:500; cursor:pointer;
+    }
+    .btn {
+      background:var(--accent-soft); border:1px solid rgba(181,131,109,0.4);
+      padding:0.5rem 1.3rem; border-radius:24px; font-size:0.85rem;
+      cursor:pointer; color:var(--text); transition:0.2s;
+      display:inline-flex; align-items:center; gap:0.3rem;
+    }
+    .btn:hover { background:var(--accent); color:white; }
+    .word-title { font-family:'Playfair Display',serif; font-size:2.6rem; color:var(--text); }
+    .spectrum { display:flex; flex-wrap:wrap; gap:0.8rem; justify-content:center; }
+    .syn-card {
+      padding:0.8rem 0.5rem; border-radius:18px; min-width:85px;
+      text-align:center; cursor:pointer; transition:transform 0.2s;
+    }
+    .syn-card:hover { transform:translateY(-6px); }
+    .graph-canvas { display:block; margin:0 auto; max-width:100%; cursor:pointer; }
+    .temp-bar {
+      width:100%; height:6px; border-radius:6px;
+      background: linear-gradient(to right, #7aab7a, #c8b878, #c08888);
+      margin-top:0.5rem; position:relative;
+    }
+    .temp-bar span {
+      position:absolute; top:10px; font-size:0.65rem; color:var(--text-soft);
+    }
+    .garden-canvas { width:100%; border-radius:20px; background: #eef5e1; }
+    .toast {
+      position:fixed; bottom:2rem; left:50%; transform:translateX(-50%);
+      background:var(--accent); color:white; padding:0.7rem 1.8rem;
+      border-radius:40px; font-size:0.9rem; z-index:999;
+      animation: toast 2s ease forwards;
+    }
+    @keyframes toast {
+      0%{opacity:0;transform:translateX(-50%) translateY(1rem);}
+      10%{opacity:1;transform:translateX(-50%) translateY(0);}
+      80%{opacity:1;}
+      100%{opacity:0;}
+    }
+    footer { text-align:center; color:var(--text-soft); font-size:0.7rem; margin-top:2rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="nav">
+    <div class="logo" id="logoBtn">🌿 词汇花园</div>
+    <div class="nav-links" id="navLinks"></div>
+  </div>
+  <div id="app"></div>
+  <footer>词汇花园 · 每个词都有它的脾性</footer>
+</div>
+
+<script>
+const API_KEY = 'sk-06873d5b73d24eebb7b6a2e33c198079'; // 部署前务必删除
+const API_URL = 'https://api.deepseek.com/v1/chat/completions';
+let currentData = null;
+const favorites = JSON.parse(localStorage.getItem('lg_fav') || '[]');
+let searchHistory = JSON.parse(localStorage.getItem('lg_history') || '[]');
+const dailyWords = ['ephemeral','luminous','serendipity','solitude','effervescent','tranquil','resilient','whimsical','mellifluous','radiant'];
+const reviewData = JSON.parse(localStorage.getItem('review_data') || '{}');
+const intervals = [1, 3, 7, 15, 30];
+
+const navPages = [
+  { id:'home', label:'探索' }, { id:'graph', label:'图谱' },
+  { id:'review', label:'复习' }, { id:'trending', label:'热点' },
+  { id:'write', label:'写作' }, { id:'garden', label:'花园' },
+  { id:'journal', label:'手帐' }, { id:'flashcard', label:'闪卡' },
+  { id:'practice', label:'实战' }, { id:'quiz', label:'测验' },
+  { id:'mood', label:'心境' }, { id:'achievements', label:'成就' },
+  { id:'weekly', label:'周报' }, { id:'settings', label:'设置' }
+];
+let currentPage = 'home';
+let practiceUsedWords = [];
+
+// ---------- 导航 ----------
+function buildNav() {
+  const nav = document.getElementById('navLinks');
+  nav.innerHTML = navPages.map(p => `<span class="nav-link ${p.id===currentPage?'active':''}" data-page="${p.id}">${p.label}</span>`).join('');
+  document.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', e => navigateTo(e.target.dataset.page)));
+}
+function navigateTo(page) {
+  currentPage = page;
+  buildNav();
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  const pages = {
+    home: renderHome, graph: renderGraphPage, review: renderReviewPage,
+    trending: renderTrendingPage, write: renderWritePage, garden: renderGardenPage,
+    journal: renderJournalPage, flashcard: renderFlashcardPage,
+    practice: renderPracticePage, quiz: renderQuizPage,
+    mood: renderMoodPage, achievements: renderAchievementsPage,
+    weekly: renderWeeklyPage, settings: renderSettingsPage
+  };
+  (pages[page] || renderHome)();
+}
+
+// ---------- 首页 ----------
+function renderHome() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="card" style="text-align:center;">
+      <div style="font-size:3rem;">☁️📖🌱</div>
+      <h1 style="font-family:'Playfair Display',serif; font-size:2.5rem;">词汇花园</h1>
+      <p style="color:var(--text-soft);">在柔软的词境里放松学习</p>
+    </div>
+    <div id="dailyWordContainer"></div>
+    <div class="search-wrap">
+      <input type="text" id="wordInput" placeholder="输入单词，如 ethereal ..." />
+      <button id="searchBtn">探索</button>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin:1rem 0;">
+      ${['ethereal','serendipity','mellifluous','tranquil','resilient'].map(w => `<span class="quickWord" style="cursor:pointer; background:var(--accent-soft); padding:0.3rem 0.8rem; border-radius:20px;">${w}</span>`).join('')}
+    </div>
+    <div id="searchResult"></div>
+  `;
+  document.getElementById('searchBtn').addEventListener('click', ()=>{
+    const w = document.getElementById('wordInput').value.trim();
+    if(w) analyzeWord(w);
+  });
+  document.getElementById('wordInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter') { const w = document.getElementById('wordInput').value.trim(); if(w) analyzeWord(w); }
+  });
+  document.querySelectorAll('.quickWord').forEach(el => el.addEventListener('click', ()=> analyzeWord(el.textContent)));
+  if(searchHistory.length===0) {
+    const word = dailyWords[Math.floor(Math.random()*dailyWords.length)];
+    document.getElementById('dailyWordContainer').innerHTML = `<div class="card" style="text-align:center;"><span class="badge">🌅 每日一词</span><br><strong style="font-size:1.4rem;">${word}</strong><br><button class="btn" id="dailyBtn">探索这个词</button></div>`;
+    document.getElementById('dailyBtn').addEventListener('click', ()=> analyzeWord(word));
+  }
+}
+
+// ---------- 核心分析 ----------
+async function analyzeWord(word) {
+  addToHistory(word);
+  const resDiv = document.getElementById('searchResult');
+  if(resDiv) {
+    resDiv.innerHTML = `<div class="card">🌸 正在探索 <strong>${word}</strong>…</div>`;
+    resDiv.scrollIntoView({behavior:'smooth'});
+  }
+  try {
+    const prompt = `You are a master English lexicographer. Analyze "${word}" comprehensively. Return ONLY valid JSON (no markdown) with: word, definition (Chinese), pos, phonetic, cefr, frequency, register, domains, morph (prefix,root,suffix,breakdown), forms (array), phrases (array), synonyms (array of word,pos,def,connotation,temp,nuance,tip,exen,excn,memory_hook), antonyms (array), story (Chinese), confuse (array), article, article_cn, lyric (title,artist,source,line,line_cn), movie (title,character,source,quote,quote_cn).`;
+    const resp = await fetch(API_URL, {
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+API_KEY},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:prompt}],temperature:0.7,max_tokens:4000})
+    });
+    const data = await resp.json();
+    let c = data.choices[0].message.content.replace(/```json|```/g,'').trim();
+    let s=c.indexOf('{'), e=c.lastIndexOf('}')+1;
+    if(s>=0&&e>s) c=c.substring(s,e);
+    currentData = JSON.parse(c);
+    renderResult(currentData);
+  } catch(err) {
+    if(resDiv) resDiv.innerHTML = `<div class="card">😢 分析失败：${err.message}</div>`;
+  }
+}
+
+function renderResult(d) {
+  if(!d?.synonyms) return;
+  const resDiv = document.getElementById('searchResult');
+  if(!resDiv) return;
+  let html = `<div class="card">
+    <span class="word-title">${escHtml(d.word)}</span> <span style="color:var(--accent);">/${escHtml(d.phonetic||'')}/</span>
+    <div><span class="badge">${escHtml(d.pos)}</span> ${d.cefr?`<span class="badge">${escHtml(d.cefr)}</span>`:''}</div>
+    <p>${escHtml(d.definition||'')}</p>
+    <button class="btn" onclick="toggleFav('${escJs(d.word)}');renderResult(currentData)">${favorites.includes(d.word)?'♥ 已收藏':'♡ 收藏'}</button>
+  </div>`;
+  const morph = d.morph || {};
+  html += `<div class="card"><span class="badge">🧬 词根词缀</span><div>前缀：${morph.prefix||'—'} | 词根：${morph.root||d.word} | 后缀：${morph.suffix||'—'}</div><p>${morph.breakdown||'暂无拆解说明'}</p></div>`;
+  html += `<div class="card"><span class="badge">🔄 变形</span>${d.forms?.length ? d.forms.map(f=>`<div><strong>${f.form||''}</strong> - ${f.type||''} ${f.meaning||''}</div>`).join('') : '<p style="color:var(--text-soft);">暂无变形数据</p>'}</div>`;
+  html += `<div class="card"><span class="badge">📎 短语</span>${d.phrases?.length ? d.phrases.map(p=>`<div style="margin:0.3rem 0"><strong>${p.phrase||''}</strong> – ${p.meaning||''}<br><small>${p.example||''} (${p.example_cn||''})</small></div>`).join('') : '<p style="color:var(--text-soft);">暂无短语数据</p>'}</div>`;
+  if(d.story) html += `<div class="card"><details open><summary>📖 词源故事</summary><p>${escHtml(d.story)}</p></details></div>`;
+  if(d.synonyms?.length) {
+    html += `<div class="card"><span class="badge">🌡️ 情感温度谱</span><div class="spectrum">`;
+    d.synonyms.forEach(w=>{
+      let t=w.temp!=null?w.temp:50, hue=(1-t/100)*240, light=58+Math.abs(t-50)*0.18;
+      html += `<div class="syn-card" style="background:hsl(${hue},45%,${light}%);" onclick="openSynonymDetail('${escJs(w.word||'')}','${escJs(w.def||'')}','${escJs(w.nuance||'')}','${escJs(w.tip||'')}','${escJs(w.exen||'')}','${escJs(w.excn||'')}','${escJs(w.memory_hook||'')}')"><b>${escHtml(w.word||'?')}</b></div>`;
+    });
+    html += `<div class="temp-bar"><span style="left:0;">褒义</span><span style="left:45%;">中性</span><span style="right:0;">贬义</span></div></div></div>`;
+  }
+  if(d.article) html += `<div class="card"><details><summary>📝 短文语境</summary><p>${escHtml(d.article)}</p><p style="color:var(--text-soft);">${escHtml(d.article_cn||'')}</p></details></div>`;
+  if(d.lyric?.line) html += `<div class="card"><details open><summary>🎵 歌词片段 · ${escHtml(d.lyric.title||'')}</summary><p><strong>${escHtml(d.lyric.artist||'')}</strong> ${d.lyric.source?`· ${escHtml(d.lyric.source)}`:''}</p><p style="font-style:italic;">"${escHtml(d.lyric.line)}"</p><p>${escHtml(d.lyric.line_cn||'')}</p></details></div>`;
+  if(d.movie?.quote) html += `<div class="card"><details open><summary>🎬 影视台词 · ${escHtml(d.movie.title||'')}</summary><p><strong>${escHtml(d.movie.character||'')}</strong> ${d.movie.source?`· ${escHtml(d.movie.source)}`:''}</p><p style="font-style:italic;">"${escHtml(d.movie.quote)}"</p><p>${escHtml(d.movie.quote_cn||'')}</p></details></div>`;
+  resDiv.innerHTML = html;
+  resDiv.scrollIntoView({behavior:'smooth'});
+}
+
+// ---------- AI写作教练 ----------
+async function renderWritePage() {
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="card"><h2>✍️ AI写作教练</h2><p>输入一句中文，获取地道英文表达及词汇建议。</p>
+    <textarea id="writeInput" placeholder="例如：今天工作太累了，我需要休息。" style="width:100%; padding:0.8rem; border-radius:20px; border:1px solid var(--card-border); margin:1rem 0; resize:vertical;" rows="3"></textarea>
+    <button class="btn" id="writeBtn">获取建议</button>
+    <div id="writeResult" style="margin-top:1.5rem;"></div></div>`;
+  document.getElementById('writeBtn').addEventListener('click', async ()=>{
+    const sentence = document.getElementById('writeInput').value.trim();
+    if(!sentence) return;
+    const resDiv = document.getElementById('writeResult');
+    resDiv.innerHTML = '<p>✨ 正在思考地道表达…</p>';
+    try {
+      const prompt = `Translate this Chinese sentence into natural English and suggest 3 advanced vocabulary words that could improve it. Return ONLY JSON: {"translation":"","words":[{"word":"","pos":"","definition":"","example":""}],"explanation":"中文解释"}`;
+      const resp = await fetch(API_URL, {
+        method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+API_KEY},
+        body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:prompt}],temperature:0.8,max_tokens:2000})
+      });
+      const data = await resp.json();
+      let c = data.choices[0].message.content.replace(/```json|```/g,'').trim();
+      let s=c.indexOf('{'), e=c.lastIndexOf('}')+1;
+      if(s>=0&&e>s) c=c.substring(s,e);
+      const result = JSON.parse(c);
+      let wordsHtml = result.words.map(w => `
+        <div class="card" style="padding:1rem; margin:0.5rem 0; cursor:pointer;" onclick="analyzeWord('${escJs(w.word)}')">
+          <strong>${escHtml(w.word)}</strong> <span class="badge">${escHtml(w.pos)}</span>
+          <p style="color:var(--text-soft);">${escHtml(w.definition)}</p>
+          <p style="font-style:italic;">${escHtml(w.example)}</p>
+        </div>`).join('');
+      resDiv.innerHTML = `
+        <div class="card"><strong>🌐 地道翻译：</strong><p>${escHtml(result.translation)}</p></div>
+        <div class="card"><strong>📚 推荐词汇：</strong>${wordsHtml}</div>
+        <div class="card"><strong>💡 使用解析：</strong><p style="color:var(--text-soft);">${escHtml(result.explanation)}</p></div>
+      `;
+    } catch(e) { resDiv.innerHTML = `<p>😢 获取建议失败：${e.message}</p>`; }
+  });
+}
+
+// ---------- 词汇花园养成 ----------
+function renderGardenPage() {
+  const app = document.getElementById('app');
+  const totalWords = Object.keys(reviewData).length;
+  const totalReviews = Object.values(reviewData).reduce((sum, r) => sum + (r.correct||0) + (r.wrong||0), 0);
+  app.innerHTML = `<div class="card" style="text-align:center;"><h2>🌻 我的词汇花园</h2>
+    <p>已学习 <strong>${totalWords}</strong> 个单词，累计复习 <strong>${totalReviews}</strong> 次</p>
+    <canvas id="gardenCanvas" class="garden-canvas" width="400" height="300"></canvas>
+    <p style="color:var(--text-soft); margin-top:0.5rem;">每朵花代表一个收藏的词汇，花朵越大复习次数越多</p></div>`;
+  const canvas = document.getElementById('gardenCanvas');
+  if(canvas) drawGarden(canvas);
+}
+
+function drawGarden(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const words = Object.keys(reviewData).length ? Object.keys(reviewData) : favorites;
+  const positions = [];
+  const padding = 30;
+  for(let i=0; i<Math.min(words.length, 15); i++) {
+    const word = Array.isArray(words) ? words[i] : words;
+    const reviewCount = reviewData[word] ? (reviewData[word].correct||0) : 1;
+    const size = Math.min(20 + reviewCount * 3, 50);
+    let x, y;
+    do {
+      x = padding + Math.random() * (canvas.width - padding*2);
+      y = padding + Math.random() * (canvas.height - padding*2);
+    } while(positions.some(p => Math.hypot(p.x-x, p.y-y) < size+10));
+    positions.push({x,y});
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, 2*Math.PI);
+    ctx.fillStyle = `hsl(${Math.random()*60+30}, 70%, 75%)`;
+    ctx.fill();
+    ctx.fillStyle = '#4A3F3F';
+    ctx.font = `${Math.max(10, size/3)}px Inter`;
+    ctx.textAlign = 'center';
+    ctx.fillText(word, x, y+size+10);
+  }
+}
+
+// ---------- 间隔复习 ----------
+function recordReview(word, correct) {
+  if (!reviewData[word]) reviewData[word] = { level: 0, nextReview: new Date().toDateString(), correct: 0, wrong: 0 };
+  const r = reviewData[word];
+  if (correct) { r.correct++; r.level = Math.min(r.level + 1, intervals.length - 1); }
+  else { r.wrong++; r.level = 0; }
+  const next = new Date(); next.setDate(next.getDate() + intervals[r.level]);
+  r.nextReview = next.toDateString();
+  localStorage.setItem('review_data', JSON.stringify(reviewData));
+}
+
+function renderReviewPage() {
+  const today = new Date().toDateString();
+  const dueWords = Object.keys(reviewData).filter(w => reviewData[w].nextReview === today || new Date(reviewData[w].nextReview) < today);
+  const app = document.getElementById('app');
+  if (dueWords.length === 0) {
+    app.innerHTML = `<div class="card"><h2>🧠 间隔复习</h2><p>🎉 今日没有需要复习的单词！</p></div>`;
+    return;
+  }
+  const current = dueWords[Math.floor(Math.random() * dueWords.length)];
+  app.innerHTML = `<div class="card" style="text-align:center;"><h2>🧠 间隔复习</h2><p>今日待复习 <strong>${dueWords.length}</strong> 个单词</p><p style="font-size:1.8rem;">${current}</p><button class="btn" id="rememberBtn">记得</button><button class="btn" id="forgetBtn">忘了</button></div>`;
+  document.getElementById('rememberBtn').addEventListener('click', ()=>{ recordReview(current, true); renderReviewPage(); });
+  document.getElementById('forgetBtn').addEventListener('click', ()=>{ recordReview(current, false); renderReviewPage(); });
+}
+
+// ---------- 热点词汇 ----------
+async function renderTrendingPage() {
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="card">🌍 正在捕捉热点...</div>`;
+  try {
+    const prompt = `Generate 6 trending English words from news/tech/culture. Return JSON array: [{"word":"","definition":"中文","context":"英文新闻句","context_cn":"中文翻译","pos":"","cefr":"","source":"领域"}]`;
+    const r = await fetch(API_URL, {
+      method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+API_KEY},
+      body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:prompt}],temperature:0.9,max_tokens:2000})
+    });
+    const data = await r.json();
+    let c = data.choices[0].message.content.replace(/```json|```/g,'').trim();
+    let s=c.indexOf('['), e=c.lastIndexOf(']')+1;
+    if(s>=0&&e>s) c=c.substring(s,e);
+    const words = JSON.parse(c);
+    let html = '<div class="card"><h2>🌍 热点词汇</h2>';
+    words.forEach(w => {
+      html += `<div class="card" style="padding:1rem;margin:0.5rem 0;" onclick="analyzeWord('${escJs(w.word)}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>${escHtml(w.word)}</strong><span class="badge">${escHtml(w.pos||'')} ${w.cefr?`· ${escHtml(w.cefr)}`:''}</span>
+        </div>
+        <p style="color:var(--text-soft);">${escHtml(w.definition)}</p>
+        <p style="font-style:italic;">${escHtml(w.context)}</p>
+        <p style="color:var(--text-soft);">${escHtml(w.context_cn)}</p>
+        <small>来源：${escHtml(w.source||'综合')}</small>
+      </div>`;
+    });
+    html += '</div>';
+    app.innerHTML = html;
+  } catch(e) { app.innerHTML = `<div class="card">热点加载失败：${e.message}</div>`; }
+}
+
+// ---------- 图谱 ----------
+function renderGraphPage() {
+  const app = document.getElementById('app');
+  app.innerHTML = `<div class="card"><h2>🕸️ 词汇关系图谱</h2><p>${currentData?`当前单词：<strong>${currentData.word}</strong>`:'请先探索一个单词。'}</p><div id="graphCanvas" style="text-align:center;"></div></div>`;
+  if(currentData?.synonyms) drawGraph(currentData.word, currentData.synonyms);
+}
+function drawGraph(center, synonyms) {
+  const container = document.getElementById('graphCanvas');
+  container.innerHTML = '';
+  const canvas = document.createElement('canvas');
+  canvas.width = 400; canvas.height = 400; canvas.className = 'graph-canvas';
+  container.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const cx=200, cy=200, r=130;
+  const nodes = [{word:center, x:cx, y:cy, isCenter:true}];
+  const count = Math.min(synonyms.length, 8);
+  for(let i=0; i<count; i++) {
+    const angle = (2*Math.PI/count)*i;
+    nodes.push({word:synonyms[i]?.word||'?', x:cx+r*Math.cos(angle), y:cy+r*Math.sin(angle)});
+  }
+  nodes.forEach((n,i)=>{ if(i===0) return; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(n.x,n.y); ctx.strokeStyle='#D2BEB5'; ctx.stroke(); });
+  nodes.forEach(n=>{
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.isCenter?22:14, 0, 2*Math.PI);
+    ctx.fillStyle = n.isCenter?'#B5836D':'#E8DDD4'; ctx.fill(); ctx.strokeStyle='#B5836D'; ctx.stroke();
+    ctx.fillStyle = n.isCenter?'#fff':'#4A3F3F'; ctx.font = n.isCenter?'bold 12px Inter':'11px Inter'; ctx.textAlign='center';
+    ctx.fillText(n.word, n.x, n.y+28);
+  });
+  canvas.addEventListener('click', e=>{
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width/rect.width, scaleY = canvas.height/rect.height;
+    const mx = (e.clientX-rect.left)*scaleX, my = (e.clientY-rect.top)*scaleY;
+    for(let n of nodes) { const dx=mx-n.x, dy=my-n.y; if(Math.sqrt(dx*dx+dy*dy)<(n.isCenter?22:14)) { analyzeWord(n.word); break; } }
+  });
+}
+
+// ---------- 手帐 ----------
+function renderJournalPage() {
+  const notes = JSON.parse(localStorage.getItem('journal_notes')||'{}');
+  let items = favorites.map(w => `<div class="card" style="padding:1rem;display:flex;gap:1rem;align-items:center;">
+    <strong style="color:var(--accent);cursor:pointer;" onclick="navigateTo('home');setTimeout(()=>analyzeWord('${escJs(w)}'),200)">${escHtml(w)}</strong>
+    <input type="text" value="${escHtml(notes[w]||'')}" placeholder="笔记..." id="note-${escJs(w)}" style="flex:1;padding:0.3rem;border-radius:10px;border:1px solid #ccc;">
+    <button class="btn" onclick="saveJournalNote('${escJs(w)}')">💾 保存</button><button class="btn" onclick="removeFav('${escJs(w)}')">×</button></div>`).join('');
+  document.getElementById('app').innerHTML = `<div class="card"><h2>📓 词汇手帐</h2>${items||'<p>收藏夹空空如也。</p>'}</div>`;
+}
+function saveJournalNote(word) {
+  const input = document.getElementById(`note-${word}`); if(!input) return;
+  const notes = JSON.parse(localStorage.getItem('journal_notes')||'{}'); notes[word]=input.value;
+  localStorage.setItem('journal_notes',JSON.stringify(notes)); showToast('笔记已保存 ✨');
+}
+
+// ---------- 闪卡 ----------
+function renderFlashcardPage() {
+  document.getElementById('app').innerHTML = `<div class="card"><h2>🃏 闪卡复习</h2>${favorites.length?`<button class="btn" id="flashBtn">开始复习 (${favorites.length})</button>`:'<p>暂无收藏。</p>'}</div>`;
+  document.getElementById('flashBtn')?.addEventListener('click', ()=>{
+    let idx=0; const overlay = document.createElement('div'); overlay.style='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:999;';
+    overlay.innerHTML = `<div style="background:white;padding:3rem;border-radius:24px;cursor:pointer;font-size:1.5rem;" id="fc">${favorites[idx]}</div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.remove(); else { idx=(idx+1)%favorites.length; document.getElementById('fc').textContent=favorites[idx]; }});
+  });
+}
+
+// ---------- 实战演练（5道进阶题） ----------
+function renderPracticePage() {
+  document.getElementById('app').innerHTML = `<div class="card"><h2>⚔️ 实战演练</h2><p>${currentData?`基于单词 <strong>${currentData.word}</strong>`:'请先探索一个单词。'}</p>
+    <button class="btn" id="practiceBtn" ${!currentData?.synonyms?'disabled':''}>生成5道进阶练习题</button><div id="practiceArea"></div></div>`;
+  document.getElementById('practiceBtn')?.addEventListener('click', ()=>{
+    if(!currentData?.synonyms) return;
+    const d = currentData;
+    const syns = d.synonyms.slice().sort((a,b)=>a.temp-b.temp);
+    practiceUsedWords = [];
+    const questions = [];
+    questions.push({text:`“${d.word}”的中文意思是什么？`, opts:shuffle([d.definition, ...syns.slice(0,3).map(s=>s.def||'未知')]), correct:d.definition, type:'定义'});
+    questions.push({text:`“${d.word}”的词性是什么？`, opts:shuffle([d.pos, 'noun', 'verb', 'adjective'].filter((v,i,a)=>a.indexOf(v)===i)), correct:d.pos, type:'词性'});
+    const phrase = d.phrases?.[0] || {example: d.synonyms[0]?.exen || ''};
+    questions.push({text:`以下哪个句子中使用了“${d.word}”？`, opts:shuffle([phrase.example, ...syns.slice(0,3).map(s=>s.exen||'没有例句')]), correct:phrase.example, type:'语境'});
+    const targetSyn = syns[2] || syns[0];
+    practiceUsedWords.push(targetSyn.word);
+    recordReview(targetSyn.word, false);
+    questions.push({text:`哪个词的意思与“${d.word}”最接近？`, opts:shuffle([targetSyn.word, ...syns.filter(s=>s.word!==targetSyn.word).slice(0,3).map(s=>s.word)]), correct:targetSyn.word, type:'近义词'});
+    const posWords = syns.filter(s=>s.temp<40).map(s=>s.word);
+    const negWords = syns.filter(s=>s.temp>60).map(s=>s.word);
+    if(posWords.length && negWords.length) {
+      const pw = posWords[0], nw = negWords[0];
+      practiceUsedWords.push(pw, nw);
+      recordReview(pw, false); recordReview(nw, false);
+      questions.push({text:`以下哪个词的感情色彩是褒义的？`, opts:shuffle([pw, nw, d.word, syns[Math.floor(syns.length/2)]?.word || '']), correct:pw, type:'情感'});
+    } else {
+      const mw = syns[Math.floor(syns.length/2)]?.word;
+      practiceUsedWords.push(mw);
+      questions.push({text:`根据情感温度，哪个词最中性？`, opts:shuffle([mw, syns[0]?.word, d.word, syns[syns.length-1]?.word]), correct:mw, type:'情感'});
+    }
+    const area = document.getElementById('practiceArea');
+    area.innerHTML = questions.map((q,i)=>`<div class="card" style="padding:1rem;margin:0.5rem 0;"><p><strong>${i+1}. ${q.type}题</strong> ${q.text}</p>${q.opts.map(o=>`<button class="btn">${o}</button>`).join('')}<div id="pqr-${i}"></div></div>`).join('');
+    questions.forEach((q,i)=>{
+      const parent = area.querySelector(`#pqr-${i}`).parentElement;
+      parent.querySelectorAll('button').forEach(b=>{ b.addEventListener('click',()=>{
+        const ok = b.textContent===q.correct; document.getElementById(`pqr-${i}`).innerHTML = ok?'✅ 正确':`❌ 正确答案是 ${q.correct}`;
+        parent.querySelectorAll('button').forEach(bb=>bb.disabled=true);
+        if(i===4) localStorage.setItem('practice_count',(parseInt(localStorage.getItem('practice_count')||'0')+1).toString());
+      });});
+    });
+  });
+}
+
+// ---------- 语感测验 ----------
+function renderQuizPage() {
+  document.getElementById('app').innerHTML = `<div class="card"><h2>🧪 语感测验</h2><p>${currentData?`基于单词 <strong>${currentData.word}</strong>`:'请先探索一个单词。'}</p>
+    <button class="btn" id="quizBtn" ${!currentData?.synonyms?'disabled':''}>开始测验</button><div id="quizArea"></div></div>`;
+  document.getElementById('quizBtn')?.addEventListener('click', ()=>{
+    if(!currentData?.synonyms) return;
+    const syns = currentData.synonyms;
+    const available = syns.filter(s => !practiceUsedWords.includes(s.word));
+    if (available.length === 0) { alert('请先完成实战演练或探索其他单词'); return; }
+    const target = available[Math.floor(Math.random()*available.length)];
+    const correct = target.temp<50? syns.reduce((a,b)=>a.temp<b.temp?a:b) : syns.reduce((a,b)=>a.temp>b.temp?a:b);
+    let opts = [correct];
+    while(opts.length<4){ const r=available[Math.floor(Math.random()*available.length)]; if(!opts.find(o=>o.word===r.word)) opts.push(r); }
+    opts.sort(()=>Math.random()-0.5);
+    document.getElementById('quizArea').innerHTML = `<p>"${target.word}"最接近哪个词？</p>${opts.map(o=>`<button class="btn">${o.word}</button>`).join('')}<div id="quizRes"></div>`;
+    document.querySelectorAll('#quizArea button').forEach(b=>b.addEventListener('click', function(){
+      const ok = this.textContent===correct.word; document.getElementById('quizRes').innerHTML = ok?'✅ 正确':`❌ 答案是 ${correct.word}`;
+      document.querySelectorAll('#quizArea button').forEach(bb=>bb.disabled=true);
+      localStorage.setItem('quiz_count',(parseInt(localStorage.getItem('quiz_count')||'0')+1).toString());
+    }));
+  });
+}
+
+// ---------- 心境推荐 ----------
+function renderMoodPage() {
+  const moods = [{emoji:'😌',label:'平静',prompt:'calm and peaceful'},{emoji:'🧐',label:'好奇',prompt:'curious and inquisitive'},{emoji:'🥀',label:'忧伤',prompt:'melancholy and wistful'},{emoji:'😴',label:'疲惫',prompt:'tired but hopeful'},{emoji:'💕',label:'浪漫',prompt:'romantic and tender'},{emoji:'🗺️',label:'冒险',prompt:'adventurous and bold'}];
+  document.getElementById('app').innerHTML = `<div class="card" style="text-align:center;"><h2>☁️ 心境推荐</h2><div style="display:flex;flex-wrap:wrap;gap:0.8rem;justify-content:center;margin:1.5rem 0;">${moods.map(m=>`<button class="btn" data-mood="${m.prompt}">${m.emoji} ${m.label}</button>`).join('')}</div><div id="moodResult"></div></div>`;
+  document.querySelectorAll('[data-mood]').forEach(btn=>{ btn.addEventListener('click', async function(){
+    const mp = this.dataset.mood; document.getElementById('moodResult').innerHTML='<p>✨ 正在感受...</p>';
+    try{
+      const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+API_KEY},body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content:`Recommend a beautiful English word matching mood: "${mp}". Return JSON: {word,reason_cn}.`}],temperature:1.0})});
+      const d=await r.json(); let c=d.choices[0].message.content.replace(/```json|```/g,'').trim(); let s=c.indexOf('{'),e=c.lastIndexOf('}')+1; if(s>=0&&e>s)c=c.substring(s,e);
+      const j=JSON.parse(c); localStorage.setItem('mood_count',(parseInt(localStorage.getItem('mood_count')||'0')+1).toString());
+      document.getElementById('moodResult').innerHTML=`<p style="font-size:2rem;">${j.word}</p><p>${j.reason_cn}</p><button class="btn" onclick="analyzeWord('${j.word}')">探索这个词</button>`;
+    }catch(e){ document.getElementById('moodResult').innerHTML='<p>😢 推荐失败</p>'; }
+  });});
+}
+
+// ---------- 成就 ----------
+function renderAchievementsPage() {
+  const mc=parseInt(localStorage.getItem('mood_count')||'0'), qc=parseInt(localStorage.getItem('quiz_count')||'0'), nc=Object.keys(JSON.parse(localStorage.getItem('journal_notes')||'{}')).length;
+  const ach=[{n:'初次探索',d:'搜索第一个单词',e:searchHistory.length>=1},{n:'收藏新手',d:'收藏5个单词',e:favorites.length>=5},{n:'资深收藏家',d:'收藏10个单词',e:favorites.length>=10},{n:'心情探索者',d:'使用心境推荐',e:mc>=1},{n:'情绪旅人',d:'使用心境推荐5次',e:mc>=5},{n:'测验新手',d:'完成3次测验',e:qc>=3},{n:'笔记达人',d:'为3个单词写笔记',e:nc>=3},{n:'词汇手帐家',d:'收藏10词并写笔记',e:favorites.length>=10&&nc>=10}];
+  let h='<div class="card"><h2>🏆 成就徽章</h2><div style="display:flex;flex-wrap:wrap;gap:1rem;">';
+  ach.forEach(a=>{ h+=`<div style="background:var(--accent-soft);border-radius:20px;padding:1rem;text-align:center;width:140px;opacity:${a.e?'1':'0.5'}"><div style="font-size:2rem;">${a.e?'🌟':'🔒'}</div><strong>${a.n}</strong><br><small>${a.d}</small></div>`; });
+  h+='</div></div>'; document.getElementById('app').innerHTML=h;
+}
+
+// ---------- 学习周报 ----------
+function renderWeeklyPage() {
+  const total=searchHistory.length, fav=favorites.length, qc=parseInt(localStorage.getItem('quiz_count')||'0'), mc=parseInt(localStorage.getItem('mood_count')||'0'), nc=Object.keys(JSON.parse(localStorage.getItem('journal_notes')||'{}')).length, pc=parseInt(localStorage.getItem('practice_count')||'0'), rc=Object.keys(reviewData).length;
+  document.getElementById('app').innerHTML=`<div class="card"><h2>📊 学习周报</h2><p style="color:var(--text-soft);margin-bottom:1rem;">过去一周的词汇旅程</p>
+    <div class="card" style="background:var(--accent-soft);"><strong>🔍 探索单词</strong> ${total} 次</div>
+    <div class="card" style="background:var(--accent-soft);"><strong>❤️ 收藏单词</strong> ${fav} 个</div>
+    <div class="card" style="background:var(--accent-soft);"><strong>📓 词汇笔记</strong> ${nc} 条</div>
+    <div class="card" style="background:var(--accent-soft);"><strong>🧪 语感测验</strong> ${qc} 次</div>
+    <div class="card" style="background:var(--accent-soft);"><strong>☁️ 心境探索</strong> ${mc} 次</div>
+    <div class="card" style="background:var(--accent-soft);"><strong>⚔️ 实战演练</strong> ${pc} 次</div>
+    <div class="card" style="background:var(--accent-soft);"><strong>🧠 间隔复习</strong> ${rc} 个词汇</div>
+    <p style="margin-top:1.2rem;color:var(--text-soft);text-align:center;">继续加油，词汇花园在生长 🌱</p></div>`;
+}
+
+// ---------- 设置 ----------
+function renderSettingsPage() {
+  document.getElementById('app').innerHTML = `<div class="card"><h2>⚙️ 设置</h2><button class="btn" onclick="document.body.classList.toggle('dark')">切换暗夜模式</button></div>`;
+}
+
+// 通用工具
+function toggleFav(word) { if(favorites.includes(word)) favorites.splice(favorites.indexOf(word),1); else favorites.push(word); localStorage.setItem('lg_fav',JSON.stringify(favorites)); }
+function removeFav(word) { const i=favorites.indexOf(word); if(i>-1) favorites.splice(i,1); localStorage.setItem('lg_fav',JSON.stringify(favorites)); renderJournalPage(); }
+function addToHistory(word) { searchHistory = [word,...searchHistory.filter(w=>w!==word)].slice(0,10); localStorage.setItem('lg_history',JSON.stringify(searchHistory)); }
+function escHtml(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escJs(s) { return (s||'').replace(/'/g,"\\'").replace(/\\/g,'\\\\'); }
+function showToast(msg) { const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2000); }
+function shuffle(arr) { for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+function openSynonymDetail(...args) { const [w,d,n,t,ex,ec,h]=args; alert(`${w}: ${d}\n${n||''}\n${t||''}\n例句: ${ex}\n${ec}\n🧠 ${h||''}`); }
+
+// 启动
+document.getElementById('logoBtn').addEventListener('click', ()=> navigateTo('home'));
+buildNav();
+navigateTo('home');
+</script>
+</body>
+</html>
